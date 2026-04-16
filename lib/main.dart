@@ -9,6 +9,7 @@ import 'package:eye_health/management/camera_manager.dart';
 import 'package:eye_health/management/face_detection_manager.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:eye_health/management/permission_manager.dart';
+import 'dart:io';
 
 late CameraDescription frontCamera;
 
@@ -49,11 +50,13 @@ void main() async {
 
   print("🚀 [main] تم تشغيل runApp");
 
-  // ✅ تشغيل الخدمة الخلفية بعد 3 ثواني
-  Future.delayed(const Duration(seconds: 3), () {
-    print("🕒 [main] محاولة تشغيل foreground service...");
-    startForegroundTask();
-  });
+  // ✅ تشغيل الخدمة الخلفية بعد 3 ثواني (أندرويد فقط)
+  if (Platform.isAndroid) {
+    Future.delayed(const Duration(seconds: 3), () {
+      print("🕒 [main] محاولة تشغيل foreground service...");
+      startForegroundTask();
+    });
+  }
 
   // 🛑 حذفنا الإشعار التجريبي هنا لأنه غير ضروري ويسبب لخبطة
 }

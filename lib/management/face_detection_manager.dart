@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:google_ml_kit/google_ml_kit.dart';
 import 'package:camera/camera.dart';
 import 'dart:typed_data';
+import 'dart:io';
 
 class FaceDetectionManager {
   final FaceDetector _faceDetector;
@@ -39,22 +40,37 @@ class FaceDetectionManager {
   }
 
   InputImage _convertCameraImage(CameraImage image, CameraDescription camera) {
-    final allBytes = image.planes.fold<List<int>>(
-      <int>[],
-          (List<int> previousValue, Plane plane) => previousValue..addAll(plane.bytes),
-    );
+    if (Platform.isAndroid) {
+      final allBytes = image.planes.fold<List<int>>(
+        <int>[],
+        (List<int> previousValue, Plane plane) => previousValue..addAll(plane.bytes),
+      );
 
-    final inputImageMetadata = InputImageMetadata(
-      size: Size(image.width.toDouble(), image.height.toDouble()),
-      rotation: _rotationIntToImageRotation(camera.sensorOrientation),
-      format: InputImageFormat.nv21,
-      bytesPerRow: image.planes[0].bytesPerRow,
-    );
+      final inputImageMetadata = InputImageMetadata(
+        size: Size(image.width.toDouble(), image.height.toDouble()),
+        rotation: _rotationIntToImageRotation(camera.sensorOrientation),
+        format: InputImageFormat.nv21,
+        bytesPerRow: image.planes[0].bytesPerRow,
+      );
 
-    return InputImage.fromBytes(
-      bytes: Uint8List.fromList(allBytes),
-      metadata: inputImageMetadata,
-    );
+      return InputImage.fromBytes(
+        bytes: Uint8List.fromList(allBytes),
+        metadata: inputImageMetadata,
+      );
+    } else {
+      // iOS — صيغة BGRA8888 بمستوى واحد فقط
+      final inputImageMetadata = InputImageMetadata(
+        size: Size(image.width.toDouble(), image.height.toDouble()),
+        rotation: _rotationIntToImageRotation(camera.sensorOrientation),
+        format: InputImageFormat.bgra8888,
+        bytesPerRow: image.planes[0].bytesPerRow,
+      );
+
+      return InputImage.fromBytes(
+        bytes: image.planes[0].bytes,
+        metadata: inputImageMetadata,
+      );
+    }
   }
 
   InputImageRotation _rotationIntToImageRotation(int rotation) {
